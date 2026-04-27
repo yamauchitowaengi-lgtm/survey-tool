@@ -1,21 +1,20 @@
-<!DOCTYPE html>
+v<!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ポール横断 Pro v2 - センター固定版</title>
+    <title>ポール横断 Pro v2.1 - Center Line版</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #f8fafc; touch-action: manipulation; }
         .glass-card { background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
-        .btn-dir { transition: all 0.2s; }
         canvas { background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; width: 100%; height: 220px; }
     </style>
 </head>
 <body class="p-4 text-slate-800">
 
     <div class="max-w-md mx-auto space-y-4">
-        <h1 class="text-xl font-black text-center text-slate-700">ポール横断 Pro <span class="text-blue-500">v2</span></h1>
+        <h1 class="text-xl font-black text-center text-slate-700">ポール横断 Pro <span class="text-blue-500">v2.1</span></h1>
 
         <div class="glass-card p-4 space-y-3">
             <div>
@@ -24,15 +23,15 @@
             </div>
         </div>
 
-        <div class="glass-card p-2">
+        <div class="glass-card p-2 relative">
             <canvas id="previewCanvas"></canvas>
-            <p class="text-[10px] text-center text-slate-400 mt-1">Center固定：左右それぞれのボタンで0点から起算します</p>
+            <div class="absolute top-4 left-1/2 -translate-x-1/2 text-[10px] bg-red-500 text-white px-2 py-0.5 rounded-full font-bold shadow-sm">CENTER</div>
         </div>
 
         <div class="glass-card p-4">
             <div class="flex gap-2 mb-4">
-                <button onclick="setDir(-1)" id="dir-left" class="btn-dir w-1/2 bg-blue-500 text-white py-3 rounded-lg font-bold shadow-md">← 左を入力中</button>
-                <button onclick="setDir(1)" id="dir-right" class="btn-dir w-1/2 bg-emerald-500 text-white py-3 rounded-lg font-bold shadow-md opacity-40">右を入力中 →</button>
+                <button onclick="setDir(-1)" id="dir-left" class="w-1/2 bg-blue-500 text-white py-3 rounded-lg font-bold shadow-md transition-all">← 左を入力</button>
+                <button onclick="setDir(1)" id="dir-right" class="w-1/2 bg-emerald-500 text-white py-3 rounded-lg font-bold shadow-md transition-all opacity-40">右を入力 →</button>
             </div>
 
             <div class="space-y-4">
@@ -51,20 +50,20 @@
         <div class="glass-card p-4">
             <h2 class="text-sm font-bold mb-3 flex justify-between items-center">
                 <span>データリスト</span>
-                <span id="pointCount" class="bg-slate-100 px-2 py-1 rounded text-xs text-slate-500">0 points</span>
+                <span id="pointCount" class="bg-slate-100 px-2 py-1 rounded text-xs text-slate-500">0 pts</span>
             </h2>
-            <div id="pointList" class="text-[11px] space-y-1 max-h-48 overflow-y-auto font-mono bg-slate-50 p-2 rounded shadow-inner"></div>
+            <div id="pointList" class="text-[11px] space-y-1 max-h-48 overflow-y-auto font-mono bg-slate-50 p-2 rounded shadow-inner border border-slate-100"></div>
             <div class="grid grid-cols-2 gap-3 mt-4">
-                <button onclick="resetData()" class="border-2 border-red-200 text-red-500 py-2 rounded-lg font-bold text-sm hover:bg-red-50">リセット</button>
+                <button onclick="resetData()" class="border-2 border-red-100 text-red-500 py-2 rounded-lg font-bold text-sm">リセット</button>
                 <button onclick="exportDXF()" class="bg-slate-800 text-white py-2 rounded-lg font-bold text-sm shadow-md">DXF保存</button>
             </div>
         </div>
     </div>
 
     <script>
-        let currentDir = -1; // デフォルト左から
-        let leftPoints = [];  // センターから左へ向かう点
-        let rightPoints = []; // センターから右へ向かう点
+        let currentDir = -1;
+        let leftPoints = [];
+        let rightPoints = [];
 
         function setDir(dir) {
             currentDir = dir;
@@ -78,7 +77,6 @@
             const v2 = parseFloat(document.getElementById('val2').value);
             if (isNaN(v1) || isNaN(v2)) return;
 
-            // 各方向の「最後に入力した点」を起点にする（未入力なら0,0）
             let targetArray = currentDir === 1 ? rightPoints : leftPoints;
             let last = targetArray.length > 0 ? targetArray[targetArray.length - 1] : {x: 0, y: 0};
             
@@ -93,14 +91,11 @@
             }
 
             targetArray.push({x: last.x + dx, y: last.y + dy});
-            
-            // 入力欄をクリア（距離だけ消してモードと勾配は残すと連続入力が楽）
             document.getElementById('val1').value = "";
             updateUI();
         }
 
         function getAllPoints() {
-            // 左側の点を反転して並べ、センターを挟み、右側を繋げる
             let sortedLeft = [...leftPoints].reverse();
             return [...sortedLeft, {x:0, y:0}, ...rightPoints];
         }
@@ -110,10 +105,10 @@
             const list = document.getElementById('pointList');
             document.getElementById('pointCount').innerText = `${all.length} points`;
             list.innerHTML = all.map((p, i) => {
-                const label = p.x === 0 ? "CENTER" : (p.x < 0 ? "LEFT" : "RIGHT");
-                return `<div class="flex justify-between border-b border-slate-200 py-1">
-                            <span class="text-slate-400">P${i}</span>
-                            <span class="font-bold text-slate-600">${label}</span>
+                const label = p.x === 0 ? "CENT" : (p.x < 0 ? "LEFT" : "RGHT");
+                const color = p.x === 0 ? "text-red-500 font-black" : "text-slate-600";
+                return `<div class="flex justify-between border-b border-slate-200 py-1 ${color}">
+                            <span>P${i} [${label}]</span>
                             <span>X:${p.x.toFixed(3)} Y:${p.y.toFixed(3)}</span>
                         </div>`
             }).join('');
@@ -126,33 +121,36 @@
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             
             const centerX = canvas.width / 2;
-            const centerY = canvas.height * 0.7; // 少し下に配置
+            const centerY = canvas.height * 0.7;
             const scale = 12;
 
-            // DL線
+            // DL線 (標高0)
+            ctx.setLineDash([]);
             ctx.strokeStyle = "#e2e8f0";
             ctx.beginPath(); ctx.moveTo(0, centerY); ctx.lineTo(canvas.width, centerY); ctx.stroke();
-            // センター垂線
-            ctx.setLineDash([5, 5]);
+            
+            // ★センター縦線 (赤の点線)
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = "#f87171"; // red-400
             ctx.beginPath(); ctx.moveTo(centerX, 0); ctx.lineTo(centerX, canvas.height); ctx.stroke();
             ctx.setLineDash([]);
 
             const all = getAllPoints();
             ctx.strokeStyle = "#334155";
-            ctx.fillStyle = "#334155";
             ctx.lineWidth = 2;
             ctx.beginPath();
             all.forEach((p, i) => {
                 let px = centerX + p.x * scale;
                 let py = centerY - p.y * scale;
                 if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-                ctx.fillRect(px-1.5, py-1.5, 3, 3);
+                ctx.fillStyle = (p.x === 0) ? "#ef4444" : "#334155";
+                ctx.fillRect(px-2, py-2, 4, 4);
             });
             ctx.stroke();
         }
 
         function resetData() { 
-            if(confirm("データをすべて消去してセンターに戻る？")) {
+            if(confirm("全データを削除してセンターに戻る？")) {
                 leftPoints = []; rightPoints = []; updateUI(); 
             }
         }
@@ -162,12 +160,15 @@
             const all = getAllPoints();
             let dxf = "0\nSECTION\n2\nENTITIES\n";
             
-            // 地形線 (BGD)
+            // ★センター縦線 (DXF上にも目安として配置。EL -2m ～ +5m程度)
+            dxf += `0\nLINE\n8\nBGD\n10\n0\n20\n-2000\n11\n0\n21\n5000\n`;
+
+            // 地形線
             for(let i=0; i<all.length-1; i++) {
                 dxf += `0\nLINE\n8\nBGD\n10\n${all[i].x*1000}\n20\n${all[i].y*1000}\n11\n${all[i+1].x*1000}\n21\n${all[i+1].y*1000}\n`;
             }
 
-            // 文字 (350mm)
+            // 文字
             all.forEach((p, i) => {
                 dxf += `0\nTEXT\n8\nBGD\n10\n${p.x*1000}\n20\n${p.y*1000}\n40\n350\n1\nP${i}(${p.x.toFixed(3)},${p.y.toFixed(3)})\n7\nMS_GOTHIC\n`;
             });
